@@ -1,0 +1,133 @@
+package com.example.photosynthesisapp; // Make sure this matches yours!
+
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.os.Bundle;
+import android.util.Log;
+import android.view.SurfaceView;
+import android.view.WindowManager;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
+
+import org.opencv.android.CameraBridgeViewBase;
+import org.opencv.android.OpenCVLoader;
+import org.opencv.core.Mat;
+
+public class MainActivity extends AppCompatActivity implements CameraBridgeViewBase.CvCameraViewListener2 {
+
+    private static final String TAG = "MainActivity";
+    private static final int CAMERA_PERMISSION_REQUEST = 100;
+    private CameraBridgeViewBase javaCameraView;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        // Keep the screen on while the kid is scanning leaves
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        setContentView(R.layout.activity_main);
+
+        javaCameraView = findViewById(R.id.camera_view);
+        javaCameraView.setVisibility(SurfaceView.VISIBLE);
+        // Notice: setMaxFrameSize is GONE
+        javaCameraView.setCvCameraViewListener(this);
+
+        // Ask for Camera Permissions
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.CAMERA}, CAMERA_PERMISSION_REQUEST);
+        } else {
+            // Permission was already granted, tell OpenCV it is safe
+            javaCameraView.setCameraPermissionGranted();
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Fire up the OpenCV engine
+        if (OpenCVLoader.initDebug()) {
+            Log.d(TAG, "OpenCV initialized successfully");
+            javaCameraView.enableView();
+        } else {
+            Log.e(TAG, "OpenCV initialization failed");
+            Toast.makeText(this, "OpenCV init failed", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (javaCameraView != null) {
+            javaCameraView.disableView();
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (javaCameraView != null) {
+            javaCameraView.disableView();
+        }
+    }
+
+    @Override
+    public void onCameraViewStarted(int width, int height) {
+        // We will set up our image processing matrices here later
+    }
+
+    @Override
+    public void onCameraViewStopped() { }
+
+    @Override
+    public Mat onCameraFrame(CameraBridgeViewBase.CvCameraViewFrame inputFrame) {
+        // 1. Get the raw landscape camera frame
+        Mat mRgba = inputFrame.rgba();
+
+        // 2. Create empty matrices to hold our data
+        Mat mHsv = new Mat();
+        Mat mMask = new Mat();
+        Mat mResult = new Mat();
+
+        // 3. Convert the frame from RGBA to HSV
+        // (OpenCV requires an intermediate step through RGB first)
+        org.opencv.imgproc.Imgproc.cvtColor(mRgba, mHsv, org.opencv.imgproc.Imgproc.COLOR_RGBA2RGB);
+        org.opencv.imgproc.Imgproc.cvtColor(mHsv, mHsv, org.opencv.imgproc.Imgproc.COLOR_RGB2HSV);
+
+        // 4. Define the exact HSV range for "Plant Green" (Chlorophyll)
+        // Hue: ~35 to ~85 covers most natural greens
+        org.opencv.core.Scalar lowerGreen = new org.opencv.core.Scalar(35, 40, 40);
+        org.opencv.core.Scalar upperGreen = new org.opencv.core.Scalar(85, 255, 255);
+
+        // 5. Create a black-and-white mask (White = Green detected, Black = Ignore)
+        org.opencv.core.Core.inRange(mHsv, lowerGreen, upperGreen, mMask);
+
+        // 6. Apply the mask to the original video feed
+        // This will black out everything that isn't green
+        org.opencv.core.Core.bitwise_and(mRgba, mRgba, mResult, mMask);
+
+        // 7. CRITICAL: Memory Cleanup!
+        // If we don't release these, the phone's RAM will explode in about 30 seconds
+        mHsv.release();
+        mMask.release();
+        mRgba.release(); // We don't need the original frame anymore, just the result
+
+        // 8. Push the isolated green feed to the screen
+        return mResult;
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == CAMERA_PERMISSION_REQUEST) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                // The user just tapped "Allow". Fire it up!
+                javaCameraView.setCameraPermissionGranted();
+            } else {
+                Toast.makeText(this, "We need the camera to scan leaves!", Toast.LENGTH_LONG).show();
+            }
+        }
+    }
+}
