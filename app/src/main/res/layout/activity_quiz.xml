@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="24dp"
+    android:gravity="center"
+    android:background="#F0F8FF"> <TextView
+    android:id="@+id/text_question"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:text="Loading Question..."
+    android:textSize="26sp"
+    android:textStyle="bold"
+    android:textAlignment="center"
+    android:layout_marginBottom="50dp"
+    android:textColor="#2E8B57" /> <Button
+    android:id="@+id/btn_option_a"
+    android:layout_width="match_parent"
+    android:layout_height="60dp"
+    android:text="Option A"
+    android:layout_marginBottom="16dp"
+    android:textSize="18sp" />
+
+    <Button
+        android:id="@+id/btn_option_b"
+        android:layout_width="match_parent"
+        android:layout_height="60dp"
+        android:text="Option B"
+        android:layout_marginBottom="16dp"
+        android:textSize="18sp" />
+
+    <Button
+        android:id="@+id/btn_option_c"
+        android:layout_width="match_parent"
+        android:layout_height="60dp"
+        android:text="Option C"
+        android:layout_marginBottom="16dp"
+        android:textSize="18sp" />
+
+    <Button
+        android:id="@+id/btn_option_d"
+        android:layout_width="match_parent"
+        android:layout_height="60dp"
+        android:text="Option D"
+        android:textSize="18sp" />
+
+</LinearLayout>

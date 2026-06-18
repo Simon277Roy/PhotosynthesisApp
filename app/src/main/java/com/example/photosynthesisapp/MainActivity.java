@@ -5,7 +5,9 @@ import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.SurfaceView;
+import android.view.View;
 import android.view.WindowManager;
+import android.widget.ImageView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -42,6 +44,83 @@ public class MainActivity extends AppCompatActivity implements CameraBridgeViewB
             // Permission was already granted, tell OpenCV it is safe
             javaCameraView.setCameraPermissionGranted();
         }
+
+        // Find your icons
+        ImageView iconSun = findViewById(R.id.icon_sun);
+        ImageView iconWater = findViewById(R.id.icon_water);
+        ImageView iconCo2 = findViewById(R.id.icon_co2);
+        View targetZone = findViewById(R.id.target_leaf_zone);
+
+        // Create the Drag Listener
+        View.OnTouchListener dragListener = new View.OnTouchListener() {
+            float dX, dY;
+
+            @Override
+            public boolean onTouch(View view, android.view.MotionEvent event) {
+                switch (event.getAction()) {
+                    case android.view.MotionEvent.ACTION_DOWN:
+                        // Remember where the user grabbed the icon
+                        dX = view.getX() - event.getRawX();
+                        dY = view.getY() - event.getRawY();
+                        break;
+
+                    case android.view.MotionEvent.ACTION_MOVE:
+                        // Move the icon with the finger
+                        view.animate()
+                                .x(event.getRawX() + dX)
+                                .y(event.getRawY() + dY)
+                                .setDuration(0)
+                                .start();
+                        break;
+
+                    case android.view.MotionEvent.ACTION_UP:
+                        // 1. Get the absolute physical screen coordinates of the Target Zone
+                        int[] targetLocation = new int[2];
+                        targetZone.getLocationOnScreen(targetLocation);
+                        int targetX = targetLocation[0];
+                        int targetY = targetLocation[1];
+                        int targetWidth = targetZone.getWidth();
+                        int targetHeight = targetZone.getHeight();
+
+                        // 2. Get the absolute physical screen coordinates of the Dragged Icon
+                        int[] iconLocation = new int[2];
+                        view.getLocationOnScreen(iconLocation);
+
+                        // 3. Calculate the exact dead-center pixel of the dragged icon
+                        int iconCenterX = iconLocation[0] + (view.getWidth() / 2);
+                        int iconCenterY = iconLocation[1] + (view.getHeight() / 2);
+
+                        // 4. Check if the center pixel is inside the target box
+                        if (iconCenterX >= targetX && iconCenterX <= (targetX + targetWidth) &&
+                                iconCenterY >= targetY && iconCenterY <= (targetY + targetHeight)) {
+
+                            // BOOM! Perfect collision. Hide the icon.
+                            view.setVisibility(View.INVISIBLE);
+
+                            // Flash the giant GOOD JOB text
+                            android.widget.TextView successText = findViewById(R.id.success_message);
+                            successText.setVisibility(View.VISIBLE);
+
+                            successText.postDelayed(new Runnable() {
+                                @Override
+                                public void run() {
+                                    successText.setVisibility(View.INVISIBLE);
+                                }
+                            }, 1500);
+
+                        }
+                        break;
+                    default:
+                        return false;
+                }
+                return true;
+            }
+        };
+
+        // Attach the listener to all three icons
+        iconSun.setOnTouchListener(dragListener);
+        iconWater.setOnTouchListener(dragListener);
+        iconCo2.setOnTouchListener(dragListener);
     }
 
     @Override
