@@ -1,14 +1,17 @@
-package com.example.photosynthesisapp; // Make sure this matches yours!
+package com.example.photosynthesisapp;
 
 import android.Manifest;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.SurfaceView;
 import android.view.View;
 import android.view.WindowManager;
+import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.Toast;
+import android.widget.VideoView;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -121,6 +124,31 @@ public class MainActivity extends AppCompatActivity implements CameraBridgeViewB
         iconSun.setOnTouchListener(dragListener);
         iconWater.setOnTouchListener(dragListener);
         iconCo2.setOnTouchListener(dragListener);
+
+        Button btnStartQuiz = findViewById(R.id.btn_start_quiz);
+        btnStartQuiz.setOnClickListener(v -> {
+            Intent intent = new Intent(MainActivity.this, QuizActivity.class);
+            startActivity(intent);
+        });
+
+        // 1. Link the VideoView from XML
+        VideoView videoView = findViewById(R.id.educational_video);
+
+        videoView.setZOrderMediaOverlay(true);
+
+        // 2. Build the path to raw folder
+        String videoPath = "android.resource://" + getPackageName() + "/" + R.raw.plant_video;
+
+        // 3. Parse the path and set it
+        android.net.Uri uri = android.net.Uri.parse(videoPath);
+        videoView.setVideoURI(uri);
+
+        // 4. Add the default Android Play/Pause controls
+        android.widget.MediaController mediaController = new android.widget.MediaController(this);
+        videoView.setMediaController(mediaController);
+        mediaController.setAnchorView(videoView);
+
+        videoView.start();
     }
 
     @Override
@@ -154,7 +182,6 @@ public class MainActivity extends AppCompatActivity implements CameraBridgeViewB
 
     @Override
     public void onCameraViewStarted(int width, int height) {
-        // We will set up our image processing matrices here later
     }
 
     @Override
